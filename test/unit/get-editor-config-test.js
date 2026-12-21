@@ -105,6 +105,34 @@ indent_size = 5
     });
   });
 
+  it('keeps the closest editor config winning across repeated lookups', async function () {
+    await project.write({
+      app: {
+        'one.hbs': '',
+        'two.hbs': '',
+        'three.hbs': '',
+        '.editorconfig': `
+[*.hbs]
+insert_final_newline = false
+`,
+      },
+      '.editorconfig': `
+root = true
+
+[*]
+insert_final_newline = true
+`,
+    });
+
+    let resolver = new EditorConfigResolver();
+
+    for (let fileName of ['one.hbs', 'two.hbs', 'three.hbs']) {
+      expect(resolver.getEditorConfigData(project.path(`app/${fileName}`))).toEqual({
+        insert_final_newline: false,
+      });
+    }
+  });
+
   it('able to merge different config sections', async function () {
     let filePath = project.path('app.hbs');
 
