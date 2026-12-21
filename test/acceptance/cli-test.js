@@ -91,6 +91,9 @@ describe('ember-template-lint executable', function () {
             --no-error-on-unmatched-pattern     Prevent errors when pattern is unmatched
                                                                                  [boolean]
             --report-unused-disable-directives  Report unused disable directives [boolean]
+            --max-workers                       Maximum number of threads linting files in
+                                                 parallel, including the main thread (defa
+                                                ult: number of CPUs - 1)          [number]
             --help                              Show help                        [boolean]
             --version                           Show version number              [boolean]"
         `);
@@ -160,6 +163,9 @@ describe('ember-template-lint executable', function () {
             --no-error-on-unmatched-pattern     Prevent errors when pattern is unmatched
                                                                                  [boolean]
             --report-unused-disable-directives  Report unused disable directives [boolean]
+            --max-workers                       Maximum number of threads linting files in
+                                                 parallel, including the main thread (defa
+                                                ult: number of CPUs - 1)          [number]
             --help                              Show help                        [boolean]
             --version                           Show version number              [boolean]"
         `);
@@ -734,6 +740,9 @@ describe('ember-template-lint executable', function () {
             --no-error-on-unmatched-pattern     Prevent errors when pattern is unmatched
                                                                                  [boolean]
             --report-unused-disable-directives  Report unused disable directives [boolean]
+            --max-workers                       Maximum number of threads linting files in
+                                                 parallel, including the main thread (defa
+                                                ult: number of CPUs - 1)          [number]
             --help                              Show help                        [boolean]
             --version                           Show version number              [boolean]"
         `);

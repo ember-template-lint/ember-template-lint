@@ -511,6 +511,93 @@ export default class TestComponent extends Component {
       expect(result.stderr).toBeFalsy();
     });
 
+    it('should split files into --max-workers batches', async function () {
+      await project.setConfig({
+        rules: {
+          'no-bare-strings': 'error',
+        },
+      });
+
+      const templateFiles = {};
+      for (let i = 0; i < 600; i++) {
+        templateFiles[`template-${i}.hbs`] = `<div>Bare string ${i}</div>`;
+      }
+
+      await project.write({
+        app: {
+          templates: templateFiles,
+        },
+      });
+
+      let result = await runBin('.', '--max-workers', '2');
+
+      expect(result.exitCode).toEqual(1);
+      expect(result.stdout).toContain('Processed 300 files per batch');
+      expect(result.stdout).toContain('✖ 600 problems (600 errors, 0 warnings)');
+      expect(result.stderr).toBeFalsy();
+    });
+
+    it('should lint everything on the main thread with --max-workers 1', async function () {
+      await project.setConfig({
+        rules: {
+          'no-bare-strings': 'error',
+        },
+      });
+
+      const templateFiles = {};
+      for (let i = 0; i < 200; i++) {
+        templateFiles[`template-${i}.hbs`] = `<div>Bare string ${i}</div>`;
+      }
+
+      await project.write({
+        app: {
+          templates: templateFiles,
+        },
+      });
+
+      let result = await runBin('.', '--max-workers', '1');
+
+      expect(result.exitCode).toEqual(1);
+      expect(result.stdout).not.toContain('Processed');
+      expect(result.stdout).toContain('✖ 200 problems (200 errors, 0 warnings)');
+      expect(result.stderr).toBeFalsy();
+    });
+
+    it('should keep the 100 files minimum per batch with a high --max-workers', async function () {
+      await project.setConfig({
+        rules: {
+          'no-bare-strings': 'error',
+        },
+      });
+
+      const templateFiles = {};
+      for (let i = 0; i < 200; i++) {
+        templateFiles[`template-${i}.hbs`] = `<div>Bare string ${i}</div>`;
+      }
+
+      await project.write({
+        app: {
+          templates: templateFiles,
+        },
+      });
+
+      let result = await runBin('.', '--max-workers', '50');
+
+      expect(result.exitCode).toEqual(1);
+      expect(result.stdout).toContain('Processed 100 files per batch');
+      expect(result.stdout).toContain('✖ 200 problems (200 errors, 0 warnings)');
+      expect(result.stderr).toBeFalsy();
+    });
+
+    it.each(['0', '-1', '1.5', 'abc'])('should reject --max-workers %s', async function (value) {
+      await project.write({ app: { 'template.hbs': '<div></div>' } });
+
+      let result = await runBin('.', '--max-workers', value);
+
+      expect(result.exitCode).toEqual(1);
+      expect(result.stderr).toContain('The `--max-workers` option must be a positive integer.');
+    });
+
     it('should handle worker batch size correctly', async function () {
       await project.setConfig({
         rules: {

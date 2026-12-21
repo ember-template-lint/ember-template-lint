@@ -42,6 +42,12 @@ Number of warnings to trigger nonzero exit code
 ember-template-lint "app/templates/application.hbs" --max-warnings=2
 ```
 
+Limit how many threads lint files in parallel (the main thread counts as one). By default the number of CPUs minus one is used, which can be too many in CI containers that report the host's CPU count. Worker threads are only used when linting 100 files or more.
+
+```bash
+ember-template-lint . --max-workers=4
+```
+
 Include TODOs with other output results
 
 ```bash

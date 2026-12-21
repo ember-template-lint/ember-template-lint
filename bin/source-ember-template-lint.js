@@ -176,6 +176,15 @@ async function run() {
     return;
   }
 
+  if (
+    options.maxWorkers !== undefined &&
+    !(Number.isInteger(options.maxWorkers) && options.maxWorkers >= 1)
+  ) {
+    console.error('The `--max-workers` option must be a positive integer.');
+    process.exitCode = 1;
+    return;
+  }
+
   if ((options.todoDaysToWarn || options.todoDaysToError) && !options.updateTodo) {
     console.error(
       'Using `--todo-days-to-warn` or `--todo-days-to-error` is only valid when the `--update-todo` option is being used.'
@@ -263,8 +272,8 @@ async function run() {
   let allResults;
   if (!isReadingStdin && filePathsArray.length >= MIN_FILES_TO_USE_WORKERS) {
     // Use worker threads for parallel processing
-    const cpuCount = os.cpus().length;
-    const workerCount = Math.max(1, cpuCount - 1);
+    // number of batches linted in parallel; the main thread lints the first one itself
+    const workerCount = options.maxWorkers ?? Math.max(1, os.cpus().length - 1);
     amountOfFilesPerWorker = Math.ceil(filePathsArray.length / workerCount);
     if (amountOfFilesPerWorker < MIN_FILES_TO_USE_WORKERS) {
       // creating a worker is quite expensive, so, we need an minimal amount of files per worker
