@@ -91,6 +91,13 @@ describe('ember-template-lint executable', function () {
             --no-error-on-unmatched-pattern     Prevent errors when pattern is unmatched
                                                                                  [boolean]
             --report-unused-disable-directives  Report unused disable directives [boolean]
+            --cache                             Only lint files that changed since the las
+                                                t run, re-using cached results for the res
+                                                t (ignored with --fix and stdin)
+                                                                [boolean] [default: false]
+            --cache-location                    Path of the cache file (default: .template
+                                                lintcache in the working directory)
+                                                                                  [string]
             --help                              Show help                        [boolean]
             --version                           Show version number              [boolean]"
         `);
@@ -160,6 +167,13 @@ describe('ember-template-lint executable', function () {
             --no-error-on-unmatched-pattern     Prevent errors when pattern is unmatched
                                                                                  [boolean]
             --report-unused-disable-directives  Report unused disable directives [boolean]
+            --cache                             Only lint files that changed since the las
+                                                t run, re-using cached results for the res
+                                                t (ignored with --fix and stdin)
+                                                                [boolean] [default: false]
+            --cache-location                    Path of the cache file (default: .template
+                                                lintcache in the working directory)
+                                                                                  [string]
             --help                              Show help                        [boolean]
             --version                           Show version number              [boolean]"
         `);
@@ -734,6 +748,13 @@ describe('ember-template-lint executable', function () {
             --no-error-on-unmatched-pattern     Prevent errors when pattern is unmatched
                                                                                  [boolean]
             --report-unused-disable-directives  Report unused disable directives [boolean]
+            --cache                             Only lint files that changed since the las
+                                                t run, re-using cached results for the res
+                                                t (ignored with --fix and stdin)
+                                                                [boolean] [default: false]
+            --cache-location                    Path of the cache file (default: .template
+                                                lintcache in the working directory)
+                                                                                  [string]
             --help                              Show help                        [boolean]
             --version                           Show version number              [boolean]"
         `);

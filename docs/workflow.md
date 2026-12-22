@@ -90,6 +90,18 @@ Running a single rule, disabling inline configuration
 ember-template-lint --no-config-path app/templates --rule 'no-implicit-this:error' --no-inline-config
 ```
 
+Only lint files that changed since the last run, and re-use the stored results for the rest
+
+```bash
+ember-template-lint . --cache
+```
+
+Results are stored in `.templatelintcache` in the working directory (add it to `.gitignore`), or in the file given with `--cache-location`. A file is linted again when its content or its `.editorconfig` settings change. Every file is linted again when the config, the code of a plugin it loads, the ember-template-lint version, the Node.js version or a CLI option that changes results (such as `--rule` or `--no-inline-config`) changes. Delete the cache file after changing a dependency of a plugin, or a file that your config file imports itself: those are not tracked. The cache is not used with `--fix` or when reading from stdin.
+
+```bash
+ember-template-lint . --cache --cache-location=node_modules/.cache/ember-template-lint
+```
+
 Specify a config object to use instead of what exists locally
 
 ```bash
