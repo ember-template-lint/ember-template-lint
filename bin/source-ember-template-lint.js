@@ -25,6 +25,11 @@ import processResults from '../lib/helpers/process-results.js';
 import Linter from '../lib/linter.js';
 import { getProjectConfig } from '../lib/get-config.js';
 import { processWithPool } from '../lib/-private/process-with-pool.js';
+import {
+  LintCache,
+  computeFingerprint,
+  DEFAULT_CACHE_LOCATION,
+} from '../lib/-private/lint-cache.js';
 
 const readFile = promisify(fs.readFile);
 const writeFile = promisify(fs.writeFile);
@@ -259,13 +264,56 @@ async function run() {
       results: fileResults,
     };
   }
+  // --cache: re-use results of unchanged files, lint only the rest
+  let cache;
+  let cachedResults = [];
+  let filesToLint = filePathsArray;
+  // rules see the .editorconfig settings of the file, so they are part of the cache key
+  function editorConfigFor(relativeFilePath) {
+    return linter.editorConfigResolver.getEditorConfigData(relativeFilePath);
+  }
+
+  if (options.cache && !options.fix && !isReadingStdin) {
+    const fingerprint = computeFingerprint({
+      config: linter.config,
+      linterOptions: linter.options,
+      cliOptions: options,
+      toolFiles: [
+        __filename,
+        path.resolve(
+          __dirname,
+          hasWorkerInDistFolder ? '../dist/lint-worker.js' : '../lib/-private/lint-worker.js'
+        ),
+      ],
+    });
+    cache = new LintCache(
+      path.resolve(options.workingDirectory, options.cacheLocation ?? DEFAULT_CACHE_LOCATION),
+      fingerprint
+    );
+
+    const lookups = await processWithPool(filePathsArray, 50, async (relativeFilePath) => {
+      const linterOptions = await buildLinterOptions(options.workingDirectory, relativeFilePath);
+      const results = cache.get(
+        relativeFilePath,
+        linterOptions.source,
+        editorConfigFor(relativeFilePath)
+      );
+      return { filePath: relativeFilePath, linterOptions, results };
+    });
+
+    cachedResults = lookups.filter((lookup) => lookup.results !== undefined);
+    filesToLint = lookups
+      .filter((lookup) => lookup.results === undefined)
+      .map((lookup) => lookup.filePath);
+  }
+
   // Process files with worker threads or existing pool
   let allResults;
-  if (!isReadingStdin && filePathsArray.length >= MIN_FILES_TO_USE_WORKERS) {
+  if (!isReadingStdin && filesToLint.length >= MIN_FILES_TO_USE_WORKERS) {
     // Use worker threads for parallel processing
     const cpuCount = os.cpus().length;
     const workerCount = Math.max(1, cpuCount - 1);
-    amountOfFilesPerWorker = Math.ceil(filePathsArray.length / workerCount);
+    amountOfFilesPerWorker = Math.ceil(filesToLint.length / workerCount);
     if (amountOfFilesPerWorker < MIN_FILES_TO_USE_WORKERS) {
       // creating a worker is quite expensive, so, we need an minimal amount of files per worker
       // to get real performance benefits
@@ -273,8 +321,8 @@ async function run() {
     }
     // Split files into batches
     const batches = [];
-    for (let i = 0; i < filePathsArray.length; i += amountOfFilesPerWorker) {
-      batches.push(filePathsArray.slice(i, i + amountOfFilesPerWorker));
+    for (let i = 0; i < filesToLint.length; i += amountOfFilesPerWorker) {
+      batches.push(filesToLint.slice(i, i + amountOfFilesPerWorker));
     }
 
     // Process one batch in the main thread while workers handle the rest
@@ -297,7 +345,28 @@ async function run() {
     allResults = [...mainThreadResults, ...workerResults.flat()];
   } else {
     // Use existing pool for stdin or smaller file sets
-    allResults = await processWithPool(filePathsArray, 10, processFile);
+    allResults = await processWithPool(filesToLint, 10, processFile);
+  }
+
+  if (cache) {
+    // store results before todo processing changes them
+    for (const result of allResults) {
+      cache.set(
+        result.filePath,
+        result.linterOptions.source,
+        editorConfigFor(result.filePath),
+        result.results
+      );
+    }
+    try {
+      cache.save();
+    } catch (error) {
+      console.error(`Could not write cache file ${cache.cachePath}: ${error.message}`);
+    }
+    if (debug) {
+      console.log(`Cache: ${cache.hits} hits, ${cache.misses} misses (${cache.cachePath})`);
+    }
+    allResults = [...cachedResults, ...allResults];
   }
 
   if (options.updateTodo) {
