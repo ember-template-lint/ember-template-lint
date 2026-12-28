@@ -75,6 +75,29 @@ generateRuleTests({
     },
     // BlockStatement:
     {
+      template: '{{#component "my-component" foo=123 as |bar|}}{{bar}}{{else}}baz{{/component}}',
+      fixedTemplate: '{{#my-component foo=123 as |bar|}}{{bar}}{{else}}baz{{/my-component}}',
+
+      verifyResults(results) {
+        expect(results).toMatchInlineSnapshot(`
+          [
+            {
+              "column": 0,
+              "endColumn": 78,
+              "endLine": 1,
+              "filePath": "layout.hbs",
+              "isFixable": true,
+              "line": 1,
+              "message": "Invoke component directly instead of using \`component\` helper",
+              "rule": "no-unnecessary-component-helper",
+              "severity": 2,
+              "source": "{{#component "my-component" foo=123 as |bar|}}{{bar}}{{else}}baz{{/component}}",
+            },
+          ]
+        `);
+      },
+    },
+    {
       template: '{{#component "my-component-name" foo=123 bar=456}}{{/component}}',
       fixedTemplate: '{{#my-component-name foo=123 bar=456}}{{/my-component-name}}',
 

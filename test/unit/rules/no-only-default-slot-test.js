@@ -24,6 +24,29 @@ generateRuleTests({
 
   bad: [
     {
+      template: '<MyComponent @foo={{1}}><:default as |bar|>{{bar}}</:default></MyComponent>',
+      fixedTemplate: '<MyComponent @foo={{1}} as |bar|>{{bar}}</MyComponent>',
+
+      verifyResults(results) {
+        expect(results).toMatchInlineSnapshot(`
+          [
+            {
+              "column": 24,
+              "endColumn": 61,
+              "endLine": 1,
+              "filePath": "layout.hbs",
+              "isFixable": true,
+              "line": 1,
+              "message": "Only default slot used — prefer direct block content without <:default> for clarity and simplicity.",
+              "rule": "no-only-default-slot",
+              "severity": 2,
+              "source": "<:default as |bar|>{{bar}}</:default>",
+            },
+          ]
+        `);
+      },
+    },
+    {
       template: '<MyComponent><:default>what</:default></MyComponent>',
       fixedTemplate: '<MyComponent>what</MyComponent>',
       verifyResults(results) {
